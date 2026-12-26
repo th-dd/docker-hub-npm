@@ -8,7 +8,6 @@ let hub_host = 'registry-1.docker.io';
 const auth_url = 'https://auth.docker.io';
 // 自定义的工作服务器地址
 let workers_url = 'https://docker.1panel.dev';
-const workers_host = 'docker.1panel.dev'
 // const home_page_url = 'https://cf.qq.ms/dockerhubproxy.html'
 
 let ua_black_list = ['netcraft'];
@@ -163,7 +162,7 @@ export default {
 				// 	  'Content-Type': 'text/html; charset=UTF-8',
 				// 	},
 				// });
-				let text = homeHtml.replace(/{workers_host}/g, workers_host);
+				let text = homeHtml.replace(/{workers_host}/g, url.host);
 				return new Response(text, {
 					headers: {
 						'Content-Type': 'text/html; charset=UTF-8',

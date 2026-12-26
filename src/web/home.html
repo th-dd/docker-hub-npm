@@ -1,360 +1,381 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="baidu-site-verification" content="codeva-bAkVoK6MGK" />
-  <meta name="description" content="Docker镜像加速站是一种通过配置国内或国际的镜像加速器，来提高从Docker Hub等官方仓库拉取镜像的速度和稳定性的服务。">
-  <meta property="og:title" content="Docker镜像加速站" />
-  <meta property="og:description" content="Docker镜像加速站是一种通过配置国内或国际的镜像加速器，来提高从Docker Hub等官方仓库拉取镜像的速度和稳定性的服务。" />
-  <meta name="google-adsense-account" content="ca-pub-8378953587135259">
-  <title>Docker镜像加速站</title>
+  <meta name="description" content="th-dd 的 Docker 镜像加速站，基于 Cloudflare Workers。">
+  <title>Docker 镜像加速 · th-dd</title>
   <style>
+    :root {
+      --bg: #f3f6fc;
+      --text: #111827;
+      --muted: #5b6577;
+      --border: rgba(17, 24, 39, 0.1);
+      --card: rgba(255, 255, 255, 0.78);
+      --accent: #2563eb;
+      --accent-2: #06b6d4;
+      --code-bg: #0b1220;
+      --code-text: #e5edf9;
+      --shadow: 0 18px 50px rgba(20, 40, 90, 0.12);
+      --blob-1: rgba(37, 99, 235, 0.22);
+      --blob-2: rgba(6, 182, 212, 0.18);
+    }
+    :root[data-theme="dark"] {
+      --bg: #070d1a;
+      --text: #e8eefb;
+      --muted: #96a3ba;
+      --border: rgba(255, 255, 255, 0.09);
+      --card: rgba(15, 25, 45, 0.72);
+      --accent: #60a5fa;
+      --accent-2: #22d3ee;
+      --code-bg: #030812;
+      --code-text: #dbe7fa;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --blob-1: rgba(37, 99, 235, 0.3);
+      --blob-2: rgba(6, 182, 212, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.6;
-      color: #333;
       margin: 0;
-      padding: 20px;
-      /*background-image: url('https://qninq.cn/api/bingimg/');*/
-      background-image: url('https://imgapi.cn/api.php?zd=zsy&fl=fengjing&gs=images');
-      /* Replace with your image path */
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      background-attachment: fixed;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+      transition: background 0.25s ease, color 0.25s ease;
     }
-
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 20px;
-      background: rgba(255, 255, 255, 0.8);
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-
-    h1 {
-      font-size: 2em;
-      margin-bottom: 0.5em;
-      color: #007aff;
-    }
-
-    p {
-      margin-bottom: 1em;
-    }
-
-    pre {
-      background: #2d2d2d;
-      color: #f8f8f2;
-      padding: 30px 20px 20px 20px;
-      border-radius: 8px;
-      overflow-x: auto;
-      position: relative;
-    }
-
-    pre::before {
-      content: " ";
-      display: block;
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      width: 12px;
-      height: 12px;
-      background: #ff5f56;
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      width: 46vw;
+      height: 46vw;
       border-radius: 50%;
-      box-shadow: 20px 0 0 #ffbd2e, 40px 0 0 #27c93f;
+      filter: blur(90px);
+      pointer-events: none;
     }
-
+    body::before { top: -18vw; left: -12vw; background: var(--blob-1); }
+    body::after { bottom: -22vw; right: -14vw; background: var(--blob-2); }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 56px 20px 48px;
+    }
+    .theme-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+    .theme-toggle .moon { display: none; }
+    :root[data-theme="dark"] .theme-toggle .moon { display: block; }
+    :root[data-theme="dark"] .theme-toggle .sun { display: none; }
+    .hero { text-align: center; margin-bottom: 36px; }
+    .logo {
+      display: inline-grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      margin-bottom: 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 40px);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .lead { margin: 0 auto 18px; max-width: 460px; color: var(--muted); }
+    .host-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 8px 7px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      font-size: 14px;
+    }
+    .host-pill code { font-size: 13px; color: var(--text); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+      flex: none;
+    }
+    .mini-copy {
+      border: 0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .search {
+      display: flex;
+      max-width: 520px;
+      margin: 22px auto 0;
+      gap: 8px;
+    }
+    .search input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      backdrop-filter: blur(12px);
+    }
+    .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .search input::placeholder { color: var(--muted); }
+    .search button {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      cursor: pointer;
+    }
+    .card {
+      margin-top: 18px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      font-size: 17px;
+    }
+    .step .num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      flex: none;
+      border-radius: 8px;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    pre {
+      position: relative;
+      margin: 0 0 12px;
+      padding: 16px 72px 16px 16px;
+      border-radius: 12px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    pre:last-child { margin-bottom: 0; }
     code {
-      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
-      font-size: 0.875em;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.95em;
     }
-
     .copy-button {
       position: absolute;
       top: 10px;
       right: 10px;
-      background: #007aff;
-      color: white;
-      border: none;
-      padding: 5px 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-
-    pre:hover .copy-button {
-      opacity: 1;
-    }
-
-    /*底部页脚css*/
-    .github-badge {
-      display: inline-block;
-      border-radius: 4px;
-      text-shadow: none;
+      padding: 4px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
       font-size: 12px;
-      color: #fff;
-      line-height: 15px;
-      background-color: #abbac3;
-      margin-bottom: 2px
-    }
-
-    .github-badge .badge-subject {
-      display: inline-block;
-      background-color: #4d4d4d;
-      padding: 4px 4px 4px 6px;
-      border-top-left-radius: 4px;
-      border-bottom-left-radius: 4px
-    }
-
-    .github-badge .badge-value {
-      display: inline-block;
-      padding: 4px 6px 4px 4px;
-      border-top-right-radius: 4px;
-      border-bottom-right-radius: 4px
-    }
-
-    .github-badge .bg-blue {
-      background-color: #007ec6
-    }
-
-    .github-badge .bg-orange {
-      background-color: #ffa500
-    }
-
-    .github-badge .bg-green {
-      background-color: #3bca6e
-    }
-
-    .search-container {
-      display: flex;
-      align-items: center;
-    }
-
-    #search-input {
-      padding: 10px;
-      font-size: 16px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      width: 90%;
-      margin-right: 10px;
-    }
-
-    #search-button {
-      padding: 10px;
-      background-color: rgba(29, 99, 237, 0.5);
-      /* 设置白色，透明度为10% */
-      border: none;
-      border-radius: 4px;
       cursor: pointer;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      opacity: 0.55;
+      transition: opacity 0.2s ease;
     }
-
-    #search-button svg {
-      width: 24px;
-      height: 24px;
+    pre:hover .copy-button, .copy-button:focus-visible { opacity: 1; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
     }
-
-    .stars a {
-      text-decoration: none;
+    .info {
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+    }
+    .info h3 { margin: 0 0 6px; font-size: 14px; }
+    .info p { margin: 0; color: var(--muted); font-size: 13px; }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .sep { margin: 0 8px; opacity: 0.5; }
+    @media (max-width: 520px) {
+      .wrap { padding-top: 40px; }
+      .card { padding: 18px; }
+      pre { padding-right: 68px; }
     }
   </style>
 </head>
-
 <body>
-  <div class="container">
-    <center>
-      <h1>Docker镜像加速说明</h1>
-    </center>
-    <!--统计、stars/时间-->
-    <center>
-      <!-- 
-      <div class="github-badge">
-        <span class="badge-subject">PV</span>
-        <span class="badge-value bg-blue" id="busuanzi_site_pv"></span>
-        <span class="badge-value bg-blue" id="busuanzi_value_site_pv"></span>
-      </div> |
-      <div class="github-badge">
-        <span class="badge-subject">UV</span>
-        <span class="badge-value bg-green" id="busuanzi_site_uv"></span>
-        <span class="badge-value bg-green" id="busuanzi_value_site_uv"></span>
+  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
+    <span class="sun">☀️</span>
+    <span class="moon">🌙</span>
+  </button>
+  <main class="wrap">
+    <header class="hero">
+      <div class="logo">th-dd</div>
+      <h1>Docker 镜像加速</h1>
+      <p class="lead">为 Docker Hub 提供稳定、快速的代理拉取服务。</p>
+      <div class="host-pill">
+        <span class="dot" aria-hidden="true"></span>
+        <code>{workers_host}</code>
+        <button class="mini-copy" type="button" data-copy="{workers_host}">复制</button>
       </div>
-       -->
-      <div class="stars">
-        <a href="https://github.com/520svip/docker-hub-npm" target="_self">
-          <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/520svip/docker-hub-npm.svg">
-        </a>
-        &nbsp;&nbsp;&nbsp;
-        <a href="https://gitee.com/svip520/docker-hub-npm" target="_self">
-          <img alt="Gitee Repo stars" src="https://gitee.com/svip520/docker-hub-npm/badge/star.svg">
-        </a>
-      </div>
-      <p id="time"></p>
-    </center>
-    <center>
-      <h2>搜索镜像</h2>
-    </center>
-    <div class="search-container">
-      <input type="text" id="search-input" placeholder="Search Docker Hub">
-      <button id="search-button" onclick="performSearch()">
-        <svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M21 21L16.65 16.65M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z"
-            stroke="white" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-      </button>
-    </div>
-    <center>
-      <h2>使用方法①</h2>
-    </center>
-    <h3>原拉取镜像命令：</h3>
-    <pre><code>docker pull library/alpine:latest</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>加速拉取镜像命令：</h3>
-    <pre><code>docker pull {workers_host}/library/alpine:latest</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <center>
-      <h2>使用方法②</h2>
-    </center>
-    <h3>一键设置镜像加速：修改文件 /etc/docker/daemon.json（如果不存在则创建）</h3>
-    <pre><code>nano /etc/docker/daemon.json</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>修改JSON文件 更改为以下内容 然后保存</h3>
-    <pre><code>{
+      <form class="search" action="https://hub.docker.com/search" method="get" target="_blank" rel="noopener">
+        <input type="text" name="q" placeholder="在 Docker Hub 搜索镜像" aria-label="在 Docker Hub 搜索镜像">
+        <button type="submit" aria-label="搜索">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 21L16.65 16.65M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+    </header>
+
+    <section class="card">
+      <h2 class="step"><span class="num">1</span>拉取镜像</h2>
+      <p class="hint">在镜像地址前加上当前域名即可，例如把 <code>docker.io</code> 换成 <code>{workers_host}</code>。</p>
+      <pre><code>docker pull {workers_host}/library/alpine:latest</code><button class="copy-button" type="button">复制</button></pre>
+    </section>
+
+    <section class="card">
+      <h2 class="step"><span class="num">2</span>配置镜像加速</h2>
+      <p class="hint">编辑 <code>/etc/docker/daemon.json</code>，加入以下内容：</p>
+      <pre><code>{
   "registry-mirrors": ["https://{workers_host}"]
-}</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>重载systemd管理守护进程配置文件</h3>
-    <pre><code>sudo systemctl daemon-reload</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>重启 Docker 服务</h3>
-    <pre><code>sudo systemctl restart docker</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <center>
-      <h2>使用方法③</h2>
-    </center>
-    <h3>为了加速镜像拉取，使用以下命令设置<b>registry mirror</b>：</h3>
-    <pre><code>sudo tee /etc/docker/daemon.json &lt;&lt;EOF
-{
-    "registry-mirrors": ["https://{workers_host}"]
-}
-EOF</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>重载systemd管理守护进程配置文件</h3>
-    <pre><code>sudo systemctl daemon-reload</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <h3>重启 Docker 服务</h3>
-    <pre><code>sudo systemctl restart docker</code><button class="copy-button" onclick="copyCode(this)">复制代码</button></pre>
-    <center>
-      <div class="github-badge">
-        <span class="badge-subject">Copyright</span>
-        <a href="https://7.nf/" target="_self">
-          <span class="badge-value bg-green">©2024 无名</span>
-        </a>
-      </div> |
-      <div class="github-badge">
-        <span class="badge-subject">Powerd By</span>
-        <a href="https://dash.cloudflare.com" target="_blank">
-          <span class="badge-value bg-orange">CloudFlare</span></a>
-      </div> |
-      <div class="github-badge">
-        <span class="badge-subject">凌霞推荐码</span>
-        <a href="https://www.lxware.cn/?code=vip888" target="_self">
-          <span class="badge-value bg-blue">vip888</span>
-        </a>
+}</code><button class="copy-button" type="button">复制</button></pre>
+      <p class="hint">保存后重载并重启 Docker：</p>
+      <pre><code>sudo systemctl daemon-reload
+sudo systemctl restart docker</code><button class="copy-button" type="button">复制</button></pre>
+    </section>
+
+    <section class="card">
+      <h2 class="step"><span class="num">3</span>登录提升限额</h2>
+      <p class="hint">Docker Hub 对匿名拉取有频率限制。遇到 <code>429</code> 时，用 Docker Hub 账号登录后重试。</p>
+      <pre><code>docker login {workers_host}</code><button class="copy-button" type="button">复制</button></pre>
+    </section>
+
+    <div class="grid">
+      <div class="info">
+        <h3>什么是镜像加速</h3>
+        <p>通过 Cloudflare 边缘网络代理 Docker Hub，让拉取镜像更快、更稳定。</p>
       </div>
-      <p id="51la">
-        <script id="LA-DATA-WIDGET" crossorigin="anonymous" charset="UTF-8"
-          src="https://v6-widget.51.la/v6/KakyjEFEE3lZqejl/quote.js?theme=0&f=12&display=0,1,1,1,1,1,1,1"></script>
-      </p>
-      <p id="cf"></p>
-    </center>
-  </div>
-  <!-- 不蒜子统计 -->
-  <!--<script defer src="//busuanzi.9420.ltd/js"></script>-->
-  <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+      <div class="info">
+        <h3>支持其他仓库</h3>
+        <p>使用 <code>?ns=ghcr.io</code> 等参数，或绑定自定义子域后可代理 GHCR、Quay、GCR 等。</p>
+      </div>
+    </div>
+
+    <footer>
+      <a href="https://th-dd.top" target="_blank" rel="noopener">th-dd.top</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/th-dd/docker-hub-npm" target="_blank" rel="noopener">GitHub</a>
+      <span class="sep">·</span>
+      <span>Powered by Cloudflare Workers</span>
+      <br>
+      <span>© 2026 叹号大帝</span>
+    </footer>
+  </main>
   <script>
-
-    window.onload = function () {
-      // 在这里编写需要在页面加载完成后执行的代码
-      // 更新时间定时器
-      let intervalIdTime = setInterval(updateTime, 1000);
-      // clearInterval(intervalIdTime);
-      updateCloudflareInfo();
-    };
-
-    // docker hub 搜索
-    function performSearch() {
-      const query = document.getElementById('search-input').value;
-      if (query) {
-        window.location.href = '/search?q=' + encodeURIComponent(query);
+    (function () {
+      var root = document.documentElement;
+      var saved = null;
+      try { saved = localStorage.getItem("thdd-theme"); } catch (e) {}
+      if (saved === "light" || saved === "dark") {
+        root.dataset.theme = saved;
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        root.dataset.theme = "dark";
       }
-    }
-
-    // 监听回车搜索事件
-    // document.getElementById('search-button').addEventListener('click', performSearch);
-    document.getElementById('search-input').addEventListener('keypress', function (event) {
-      if (event.key === 'Enter') {
-        performSearch();
+      var toggle = document.getElementById("theme-toggle");
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          var next = root.dataset.theme === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          try { localStorage.setItem("thdd-theme", next); } catch (e) {}
+        });
       }
-    });
-
-    // 复制代码
-    function copyCode(button) {
-      const code = button.previousSibling;
-      const textArea = document.createElement('textarea');
-      textArea.value = code.textContent;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      button.textContent = '已复制';
-      setTimeout(() => {
-        button.textContent = '复制代码';
-      }, 2000);
-    }
-
-    // 获取cloudflare cdn信息
-    async function updateCloudflareInfo() {
-      try {
-        const response = await fetch('/cdn-cgi/trace');
-        if (response.ok) {
-          const data = await response.text();
-          const lines = data.split('\n');
-          const info = {};
-          lines.forEach(line => {
-            const parts = line.split('=');
-            if (parts.length === 2) {
-              info[parts[0]] = parts[1];
-            }
-          });
-          const cfElement = document.getElementById('cf');
-          const displayText = info.loc + " " + info.ip + " | " + info.colo + " | " + info.http +
-            " | " + info.visit_scheme + " | " + info.tls + " | " + info.kex;
-          cfElement.textContent = displayText;
+      function copyText(text, button) {
+        function done() {
+          var old = button.textContent;
+          button.textContent = "已复制";
+          setTimeout(function () { button.textContent = old; }, 1600);
         }
-      } catch (error) {
-        console.error('获取Cloudflare节点信息失败: ', error);
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(area);
+          done();
+        }
       }
-    }
-
-    // 实时时间
-    function getCurrentTime() {
-      let now = new Date();
-      let year = now.getFullYear();
-      let month = (now.getMonth() + 1).toString().padStart(2, '0');
-      let day = now.getDate().toString().padStart(2, '0');
-      let hours = now.getHours().toString().padStart(2, '0');
-      let minutes = now.getMinutes().toString().padStart(2, '0');
-      let seconds = now.getSeconds().toString().padStart(2, '0');
-      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-    }
-
-    // 更新界面时间
-    async function updateTime() {
-      const timeElement = document.getElementById('time');
-      timeElement.textContent = getCurrentTime();
-    }
+      document.addEventListener("click", function (event) {
+        var button = event.target.closest("button");
+        if (!button) return;
+        if (button.classList.contains("copy-button")) {
+          var code = button.parentElement && button.parentElement.querySelector("code");
+          if (code) copyText(code.textContent, button);
+        } else if (button.classList.contains("mini-copy")) {
+          copyText(button.getAttribute("data-copy") || "", button);
+        }
+      });
+    })();
   </script>
 </body>
-
 </html>
