@@ -7,32 +7,35 @@
   <title>Docker 镜像加速 · th-dd</title>
   <style>
     :root {
-      --bg: #f3f6fc;
-      --text: #111827;
-      --muted: #5b6577;
-      --border: rgba(17, 24, 39, 0.1);
-      --card: rgba(255, 255, 255, 0.78);
-      --accent: #2563eb;
-      --accent-2: #06b6d4;
-      --code-bg: #0b1220;
-      --code-text: #e5edf9;
-      --shadow: 0 18px 50px rgba(20, 40, 90, 0.12);
-      --blob-1: rgba(37, 99, 235, 0.22);
-      --blob-2: rgba(6, 182, 212, 0.18);
+      --bg-primary: #1a1a1a;
+      --bg-card: #141414a6;
+      --bg-card-inner: #28282880;
+      --bg-card-strong: #141414e0;
+      --text-primary: #fff;
+      --text-secondary: #ccc;
+      --text-muted: #888;
+      --border-color: #ffffff1a;
+      --overlay-color: #00000026;
+      --bg-blur: 3px;
+      --card-blur: 8px;
+      --accent: #a589e1;
+      --accent-hover: #bca3ef;
+      --code-bg: #0d0d0dcc;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     }
-    :root[data-theme="dark"] {
-      --bg: #070d1a;
-      --text: #e8eefb;
-      --muted: #96a3ba;
-      --border: rgba(255, 255, 255, 0.09);
-      --card: rgba(15, 25, 45, 0.72);
-      --accent: #60a5fa;
-      --accent-2: #22d3ee;
-      --code-bg: #030812;
-      --code-text: #dbe7fa;
-      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-      --blob-1: rgba(37, 99, 235, 0.3);
-      --blob-2: rgba(6, 182, 212, 0.16);
+    :root.light {
+      --bg-primary: #f0f0f0;
+      --bg-card: #ffffffd9;
+      --bg-card-inner: #e6e6e6cc;
+      --bg-card-strong: #fffffff0;
+      --text-primary: #1a1a1a;
+      --text-secondary: #444;
+      --text-muted: #777;
+      --border-color: #0000001a;
+      --overlay-color: #ffffff4d;
+      --bg-blur: 3px;
+      --card-blur: 8px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -41,25 +44,37 @@
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
       line-height: 1.65;
-      color: var(--text);
-      background: var(--bg);
+      color: var(--text-primary);
+      background: var(--bg-primary);
       transition: background 0.25s ease, color 0.25s ease;
     }
-    body::before, body::after {
-      content: "";
+    .background-image {
       position: fixed;
+      top: 0;
+      left: 0;
       z-index: 0;
-      width: 46vw;
-      height: 46vw;
-      border-radius: 50%;
-      filter: blur(90px);
-      pointer-events: none;
+      width: 100%;
+      height: 100%;
+      background-image: url(https://api.yppp.net/api);
+      background-position: 50%;
+      background-repeat: no-repeat;
+      background-size: cover;
+      filter: blur(var(--bg-blur));
+      transform: scale(1.02);
+      will-change: filter;
     }
-    body::before { top: -18vw; left: -12vw; background: var(--blob-1); }
-    body::after { bottom: -22vw; right: -14vw; background: var(--blob-2); }
+    .background-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      background: var(--overlay-color);
+    }
     .wrap {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       max-width: 860px;
       margin: 0 auto;
       padding: 56px 20px 48px;
@@ -73,18 +88,18 @@
       height: 40px;
       display: grid;
       place-items: center;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
-      background: var(--card);
-      color: var(--text);
+      background: var(--bg-card);
+      color: var(--text-primary);
       cursor: pointer;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(var(--card-blur));
       box-shadow: var(--shadow);
     }
     .theme-toggle .moon { display: none; }
-    :root[data-theme="dark"] .theme-toggle .moon { display: block; }
-    :root[data-theme="dark"] .theme-toggle .sun { display: none; }
-    .hero { text-align: center; margin-bottom: 36px; }
+    :root.light .theme-toggle .moon { display: block; }
+    :root.light .theme-toggle .sun { display: none; }
+    .hero { text-align: center; margin-bottom: 28px; }
     .logo {
       display: inline-grid;
       place-items: center;
@@ -92,12 +107,14 @@
       height: 64px;
       margin-bottom: 14px;
       border-radius: 20px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
       font-weight: 800;
       font-size: 17px;
       letter-spacing: -0.02em;
-      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
+      backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--shadow);
     }
     h1 {
       margin: 0 0 8px;
@@ -105,40 +122,40 @@
       letter-spacing: -0.02em;
       line-height: 1.2;
     }
-    .lead { margin: 0 auto 18px; max-width: 460px; color: var(--muted); }
+    .lead { margin: 0 auto 18px; max-width: 460px; color: var(--text-secondary); }
     .host-pill {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       padding: 7px 8px 7px 14px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-color);
       border-radius: 999px;
-      background: var(--card);
-      backdrop-filter: blur(12px);
+      background: var(--bg-card);
+      backdrop-filter: blur(var(--card-blur));
       box-shadow: var(--shadow);
       font-size: 14px;
     }
-    .host-pill code { font-size: 13px; color: var(--text); }
+    .host-pill code { font-size: 13px; color: var(--text-primary); }
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+      background: #24c660;
+      box-shadow: 0 0 0 4px rgba(36, 198, 96, 0.18);
       flex: none;
     }
     .mini-copy {
       border: 0;
       border-radius: 999px;
       padding: 4px 12px;
-      background: rgba(37, 99, 235, 0.12);
+      background: rgba(165, 137, 225, 0.16);
       color: var(--accent);
       font-size: 12px;
       cursor: pointer;
     }
     .search {
       display: flex;
-      max-width: 520px;
+      max-width: 560px;
       margin: 22px auto 0;
       gap: 8px;
     }
@@ -146,33 +163,72 @@
       flex: 1;
       min-width: 0;
       padding: 12px 16px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
-      background: var(--card);
-      color: var(--text);
+      background: var(--bg-card);
+      color: var(--text-primary);
       font-size: 15px;
       outline: none;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(var(--card-blur));
     }
-    .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
-    .search input::placeholder { color: var(--muted); }
+    .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(165, 137, 225, 0.2); }
+    .search input::placeholder { color: var(--text-muted); }
     .search button {
       display: grid;
       place-items: center;
       width: 48px;
-      border: 0;
+      flex: none;
+      border: 1px solid var(--border-color);
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      backdrop-filter: blur(var(--card-blur));
+    }
+    .search button:hover { border-color: var(--accent); color: var(--accent); }
+    .search-results {
+      max-width: 560px;
+      margin: 14px auto 0;
+      padding: 8px 16px;
+      text-align: left;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      background: var(--bg-card);
+      backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--shadow);
+    }
+    .search-results[hidden] { display: none; }
+    .sr-status { margin: 8px 0; font-size: 13px; color: var(--text-muted); }
+    .sr-item { padding: 12px 0; border-top: 1px solid var(--border-color); }
+    .sr-item:first-child { border-top: 0; }
+    .sr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sr-name { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; font-weight: 600; word-break: break-all; }
+    .sr-badge {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(36, 198, 96, 0.16);
+      color: #24c660;
+      font-size: 11px;
+    }
+    .sr-meta { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    .sr-desc { margin: 4px 0 8px; font-size: 12px; color: var(--text-secondary); }
+    .sr-copy {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 4px 10px;
+      background: var(--bg-card-inner);
+      color: var(--text-primary);
+      font-size: 12px;
       cursor: pointer;
     }
+    .sr-copy:hover { border-color: var(--accent); color: var(--accent); }
     .card {
       margin-top: 18px;
       padding: 22px;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      background: var(--card);
-      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--bg-card);
+      backdrop-filter: blur(var(--card-blur));
       box-shadow: var(--shadow);
     }
     .step {
@@ -189,19 +245,20 @@
       height: 26px;
       flex: none;
       border-radius: 8px;
-      background: rgba(37, 99, 235, 0.12);
+      background: rgba(165, 137, 225, 0.18);
       color: var(--accent);
       font-size: 13px;
       font-weight: 700;
     }
-    .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .hint { margin: 0 0 12px; color: var(--text-secondary); font-size: 14px; }
     pre {
       position: relative;
       margin: 0 0 12px;
       padding: 16px 72px 16px 16px;
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       background: var(--code-bg);
-      color: var(--code-text);
+      color: #e5edf9;
       overflow-x: auto;
       font-size: 13px;
       line-height: 1.7;
@@ -234,17 +291,17 @@
     }
     .info {
       padding: 16px 18px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-color);
       border-radius: 14px;
-      background: var(--card);
-      backdrop-filter: blur(14px);
+      background: var(--bg-card);
+      backdrop-filter: blur(var(--card-blur));
     }
     .info h3 { margin: 0 0 6px; font-size: 14px; }
-    .info p { margin: 0; color: var(--muted); font-size: 13px; }
+    .info p { margin: 0; color: var(--text-secondary); font-size: 13px; }
     footer {
       margin-top: 32px;
       text-align: center;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: 13px;
     }
     footer a { color: var(--accent); text-decoration: none; }
@@ -254,10 +311,13 @@
       .wrap { padding-top: 40px; }
       .card { padding: 18px; }
       pre { padding-right: 68px; }
+      .sr-meta { margin-left: 0; width: 100%; }
     }
   </style>
 </head>
 <body>
+  <div class="background-image"></div>
+  <div class="background-overlay"></div>
   <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
     <span class="sun">☀️</span>
     <span class="moon">🌙</span>
@@ -272,14 +332,15 @@
         <code>{workers_host}</code>
         <button class="mini-copy" type="button" data-copy="{workers_host}">复制</button>
       </div>
-      <form class="search" action="https://hub.docker.com/search" method="get" target="_blank" rel="noopener">
-        <input type="text" name="q" placeholder="在 Docker Hub 搜索镜像" aria-label="在 Docker Hub 搜索镜像">
+      <form class="search" id="search-form" autocomplete="off">
+        <input type="text" id="search-input" placeholder="搜索 Docker Hub 镜像" aria-label="搜索 Docker Hub 镜像">
         <button type="submit" aria-label="搜索">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M21 21L16.65 16.65M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </form>
+      <section class="search-results" id="search-results" hidden></section>
     </header>
 
     <section class="card">
@@ -330,29 +391,21 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
     (function () {
       var root = document.documentElement;
       var saved = null;
-      try { saved = localStorage.getItem("thdd-theme"); } catch (e) {}
-      if (saved === "light" || saved === "dark") {
-        root.dataset.theme = saved;
-      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        root.dataset.theme = "dark";
-      }
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
+      if (saved === "light") root.classList.add("light");
       var toggle = document.getElementById("theme-toggle");
       if (toggle) {
         toggle.addEventListener("click", function () {
-          var next = root.dataset.theme === "dark" ? "light" : "dark";
-          root.dataset.theme = next;
-          try { localStorage.setItem("thdd-theme", next); } catch (e) {}
+          var light = root.classList.toggle("light");
+          try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
         });
       }
-      function copyText(text, button) {
+      function copyText(text, button, doneText) {
         function done() {
           var old = button.textContent;
-          button.textContent = "已复制";
+          button.textContent = doneText || "已复制";
           setTimeout(function () { button.textContent = old; }, 1600);
         }
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
-        } else { fallback(); }
         function fallback() {
           var area = document.createElement("textarea");
           area.value = text;
@@ -364,6 +417,9 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
           document.body.removeChild(area);
           done();
         }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else { fallback(); }
       }
       document.addEventListener("click", function (event) {
         var button = event.target.closest("button");
@@ -371,10 +427,97 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
         if (button.classList.contains("copy-button")) {
           var code = button.parentElement && button.parentElement.querySelector("code");
           if (code) copyText(code.textContent, button);
-        } else if (button.classList.contains("mini-copy")) {
-          copyText(button.getAttribute("data-copy") || "", button);
+        } else if (button.classList.contains("mini-copy") || button.classList.contains("sr-copy")) {
+          copyText(button.getAttribute("data-copy") || "", button, button.classList.contains("sr-copy") ? "已复制拉取命令" : "已复制");
         }
       });
+      function formatCount(n) {
+        n = Number(n) || 0;
+        if (n >= 1000000000) return (n / 1000000000).toFixed(1) + "B";
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+        if (n >= 1000) return (n / 1000).toFixed(1) + "k";
+        return String(n);
+      }
+      var form = document.getElementById("search-form");
+      var input = document.getElementById("search-input");
+      var box = document.getElementById("search-results");
+      function setStatus(text) {
+        box.hidden = false;
+        box.textContent = "";
+        var p = document.createElement("p");
+        p.className = "sr-status";
+        p.textContent = text;
+        box.appendChild(p);
+      }
+      function renderResults(data, query) {
+        box.hidden = false;
+        box.textContent = "";
+        var results = (data && data.results) || [];
+        var head = document.createElement("p");
+        head.className = "sr-status";
+        head.textContent = "找到约 " + formatCount(data && data.count) + " 个镜像";
+        box.appendChild(head);
+        if (!results.length) {
+          var empty = document.createElement("p");
+          empty.className = "sr-status";
+          empty.textContent = "没有找到匹配的镜像";
+          box.appendChild(empty);
+          return;
+        }
+        results.forEach(function (repo) {
+          var item = document.createElement("div");
+          item.className = "sr-item";
+          var top = document.createElement("div");
+          top.className = "sr-top";
+          var name = document.createElement("span");
+          name.className = "sr-name";
+          name.textContent = repo.repo_name;
+          top.appendChild(name);
+          if (repo.is_official) {
+            var badge = document.createElement("span");
+            badge.className = "sr-badge";
+            badge.textContent = "官方";
+            top.appendChild(badge);
+          }
+          var meta = document.createElement("span");
+          meta.className = "sr-meta";
+          meta.textContent = "★ " + formatCount(repo.star_count) + " · " + formatCount(repo.pull_count) + " 次拉取";
+          top.appendChild(meta);
+          item.appendChild(top);
+          if (repo.short_description) {
+            var desc = document.createElement("p");
+            desc.className = "sr-desc";
+            desc.textContent = repo.short_description;
+            item.appendChild(desc);
+          }
+          var pullName = repo.repo_name.indexOf("/") === -1 && repo.is_official ? "library/" + repo.repo_name : repo.repo_name;
+          var copy = document.createElement("button");
+          copy.type = "button";
+          copy.className = "sr-copy";
+          copy.textContent = "复制拉取命令";
+          copy.setAttribute("data-copy", "docker pull " + window.location.host + "/" + pullName + ":latest");
+          item.appendChild(copy);
+          box.appendChild(item);
+        });
+      }
+      if (form) {
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var query = input.value.trim();
+          if (!query) return;
+          setStatus("搜索中…");
+          fetch("/v2/search/repositories/?query=" + encodeURIComponent(query) + "&page_size=10")
+            .then(function (response) {
+              if (!response.ok) {
+                if (response.status === 429) throw new Error("Docker Hub 搜索接口限流了，稍后再试");
+                throw new Error("搜索失败（HTTP " + response.status + "）");
+              }
+              return response.json();
+            })
+            .then(function (data) { renderResults(data, query); })
+            .catch(function (error) { setStatus(error.message || "搜索失败"); });
+        });
+      }
     })();
   </script>
 </body>
