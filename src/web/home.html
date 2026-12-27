@@ -321,6 +321,63 @@
     footer a { color: var(--accent); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
     .sep { margin: 0 8px; opacity: 0.5; }
++    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes detailIn {
+      from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes bgFloat {
+      from { transform: scale(1.02); }
+      to { transform: scale(1.06); }
+    }
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(36, 198, 96, 0.18); }
+      50% { box-shadow: 0 0 0 7px rgba(36, 198, 96, 0.05); }
+    }
+    .background-image { animation: bgFloat 26s ease-in-out infinite alternate; }
+    .wrap > * { animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .wrap > *:nth-child(1) { animation-delay: 0.02s; }
+    .wrap > *:nth-child(2) { animation-delay: 0.08s; }
+    .wrap > *:nth-child(3) { animation-delay: 0.14s; }
+    .wrap > *:nth-child(4) { animation-delay: 0.2s; }
+    .wrap > *:nth-child(5) { animation-delay: 0.26s; }
+    .theme-toggle { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, border-color 0.25s ease; }
+    .theme-toggle:hover { transform: rotate(12deg) scale(1.05); }
+    .theme-toggle:active { transform: scale(0.92); }
+    .card, .info { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease; }
+    .card:hover, .info:hover { transform: translateY(-3px); border-color: rgba(165, 137, 225, 0.38); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+    .search input, .search button, .mini-copy, .copy-button, .sr-copy, .example { transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
+    .search button:hover { transform: translateY(-1px); }
+    .search button svg { transition: transform 0.2s ease; }
+    .search button:hover svg { transform: translateX(3px); }
+    .search button:active, .mini-copy:active, .copy-button:active, .sr-copy:active, .example:active { transform: scale(0.96); }
+    .example:hover { transform: translateX(4px); }
+    .sr-item { animation: panelIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .sr-detail { animation: detailIn 0.25s ease; }
+    .search-results:not([hidden]) { animation: panelIn 0.3s ease; }
+    .dot { animation: dotPulse 2.6s ease-in-out infinite; }
+    .is-copied { animation: pop 0.26s ease; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     @media (max-width: 520px) {
       .wrap { padding-top: 40px; }
       .card { padding: 18px; }
@@ -417,6 +474,10 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">Â§
         function done() {
           var old = button.innerHTML;
           button.textContent = doneText || "Â∑≤Â§çÂà∂";
+          button.classList.remove("is-copied");
+          void button.offsetWidth;
+          button.classList.add("is-copied");
+          setTimeout(function () { button.classList.remove("is-copied"); }, 300);
           setTimeout(function () { button.innerHTML = old; }, 1600);
         }
         function fallback() {
@@ -512,6 +573,7 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">Â§
         results.forEach(function (repo, index) {
           var item = document.createElement("div");
           item.className = "sr-item";
+          item.style.animationDelay = (index * 45) + "ms";
           var top = document.createElement("div");
           top.className = "sr-top";
           var name = document.createElement("span");
