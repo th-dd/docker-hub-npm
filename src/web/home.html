@@ -100,22 +100,6 @@
     :root.light .theme-toggle .moon { display: block; }
     :root.light .theme-toggle .sun { display: none; }
     .hero { text-align: center; margin-bottom: 28px; }
-    .logo {
-      display: inline-grid;
-      place-items: center;
-      width: 64px;
-      height: 64px;
-      margin-bottom: 14px;
-      border-radius: 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
-      font-weight: 800;
-      font-size: 17px;
-      letter-spacing: -0.02em;
-      backdrop-filter: blur(var(--card-blur));
-      box-shadow: var(--shadow);
-    }
     h1 {
       margin: 0 0 8px;
       font-size: clamp(28px, 5vw, 40px);
@@ -222,6 +206,36 @@
       cursor: pointer;
     }
     .sr-copy:hover { border-color: var(--accent); color: var(--accent); }
+    .sr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sr-detail {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--bg-card-inner);
+      font-size: 12px;
+    }
+    .sr-detail[hidden] { display: none; }
+    .detail-desc { margin: 0 0 6px; color: var(--text-secondary); line-height: 1.6; }
+    .detail-meta { margin: 0 0 10px; color: var(--text-muted); }
+    .tag-head { margin: 0 0 6px; color: var(--text-muted); }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag-item { display: inline-flex; align-items: center; gap: 6px; }
+    .tag-item small { color: var(--text-muted); font-size: 11px; }
+    .full-desc { margin-top: 10px; }
+    .full-desc summary { cursor: pointer; color: var(--text-muted); }
+    .full-text {
+      margin-top: 8px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
     .card {
       margin-top: 18px;
       padding: 22px;
@@ -324,7 +338,6 @@
   </button>
   <main class="wrap">
     <header class="hero">
-      <div class="logo">th-dd</div>
       <h1>Docker 镜像加速</h1>
       <p class="lead">为 Docker Hub 提供稳定、快速的代理拉取服务。</p>
       <div class="host-pill">
@@ -402,9 +415,9 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
       }
       function copyText(text, button, doneText) {
         function done() {
-          var old = button.textContent;
+          var old = button.innerHTML;
           button.textContent = doneText || "已复制";
-          setTimeout(function () { button.textContent = old; }, 1600);
+          setTimeout(function () { button.innerHTML = old; }, 1600);
         }
         function fallback() {
           var area = document.createElement("textarea");
@@ -427,10 +440,40 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
         if (button.classList.contains("copy-button")) {
           var code = button.parentElement && button.parentElement.querySelector("code");
           if (code) copyText(code.textContent, button);
+        } else if (button.classList.contains("sr-more")) {
+          var item = button.closest(".sr-item");
+          if (item) loadDetail(Number(button.getAttribute("data-index")), item, button);
         } else if (button.classList.contains("mini-copy") || button.classList.contains("sr-copy")) {
-          copyText(button.getAttribute("data-copy") || "", button, button.classList.contains("sr-copy") ? "已复制拉取命令" : "已复制");
+          var doneText = button.getAttribute("data-done") || (button.classList.contains("sr-copy") ? "已复制拉取命令" : "已复制");
+          copyText(button.getAttribute("data-copy") || "", button, doneText);
         }
       });
+      function formatDate(value) {
+        try {
+          var date = new Date(value);
+          if (isNaN(date.getTime())) return String(value);
+          return date.toLocaleDateString("zh-CN");
+        } catch (e) { return String(value); }
+      }
+      function formatBytes(n) {
+        n = Number(n) || 0;
+        if (n >= 1073741824) return (n / 1073741824).toFixed(1) + " GB";
+        if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+        if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
+        return n + " B";
+      }
+      function fetchJson(url) {
+        return fetch(url).then(function (response) {
+          if (!response.ok) {
+            if (response.status === 429) throw new Error("Docker Hub 接口限流了，稍后再试");
+            throw new Error("加载失败（HTTP " + response.status + "）");
+          }
+          return response.json();
+        });
+      }
+      function pullNameOf(repo) {
+        return repo.repo_name.indexOf("/") === -1 && repo.is_official ? "library/" + repo.repo_name : repo.repo_name;
+      }
       function formatCount(n) {
         n = Number(n) || 0;
         if (n >= 1000000000) return (n / 1000000000).toFixed(1) + "B";
@@ -449,10 +492,12 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
         p.textContent = text;
         box.appendChild(p);
       }
+      var lastResults = [];
       function renderResults(data, query) {
         box.hidden = false;
         box.textContent = "";
         var results = (data && data.results) || [];
+        lastResults = results;
         var head = document.createElement("p");
         head.className = "sr-status";
         head.textContent = "找到约 " + formatCount(data && data.count) + " 个镜像";
@@ -464,7 +509,7 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
           box.appendChild(empty);
           return;
         }
-        results.forEach(function (repo) {
+        results.forEach(function (repo, index) {
           var item = document.createElement("div");
           item.className = "sr-item";
           var top = document.createElement("div");
@@ -490,15 +535,125 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
             desc.textContent = repo.short_description;
             item.appendChild(desc);
           }
-          var pullName = repo.repo_name.indexOf("/") === -1 && repo.is_official ? "library/" + repo.repo_name : repo.repo_name;
+          var pullName = pullNameOf(repo);
+          var actions = document.createElement("div");
+          actions.className = "sr-actions";
           var copy = document.createElement("button");
           copy.type = "button";
           copy.className = "sr-copy";
           copy.textContent = "复制拉取命令";
           copy.setAttribute("data-copy", "docker pull " + window.location.host + "/" + pullName + ":latest");
-          item.appendChild(copy);
+          actions.appendChild(copy);
+          var more = document.createElement("button");
+          more.type = "button";
+          more.className = "sr-copy sr-more";
+          more.textContent = "详情";
+          more.setAttribute("data-index", String(index));
+          actions.appendChild(more);
+          item.appendChild(actions);
+          var detail = document.createElement("div");
+          detail.className = "sr-detail";
+          detail.hidden = true;
+          item.appendChild(detail);
           box.appendChild(item);
         });
+      }
+      function renderDetail(container, repo, data, tags, pullName) {
+        container.textContent = "";
+        var desc = document.createElement("p");
+        desc.className = "detail-desc";
+        desc.textContent = data.description || repo.short_description || "暂无描述";
+        container.appendChild(desc);
+        var meta = document.createElement("p");
+        meta.className = "detail-meta";
+        var bits = ["★ " + formatCount(data.star_count), formatCount(data.pull_count) + " 次拉取"];
+        if (data.last_updated) bits.push("更新于 " + formatDate(data.last_updated));
+        if (data.is_automated) bits.push("自动构建");
+        meta.textContent = bits.join(" · ");
+        container.appendChild(meta);
+        var tagData = (tags && tags.results) || [];
+        if (tagData.length) {
+          var first = tagData[0];
+          var platforms = (first.images || []).map(function (image) {
+            return image.os + "/" + image.architecture + (image.variant ? "/" + image.variant : "");
+          }).filter(function (value, i, arr) { return arr.indexOf(value) === i; }).slice(0, 6);
+          if (platforms.length) {
+            var platformInfo = document.createElement("p");
+            platformInfo.className = "detail-meta";
+            platformInfo.textContent = "平台：" + platforms.join("、");
+            container.appendChild(platformInfo);
+          }
+          var tagHead = document.createElement("p");
+          tagHead.className = "tag-head";
+          tagHead.textContent = "标签（共 " + formatCount(tags.count) + " 个，显示前 " + tagData.length + " 个，点击复制命令）";
+          container.appendChild(tagHead);
+          var tagList = document.createElement("div");
+          tagList.className = "tag-list";
+          tagData.forEach(function (tag) {
+            var tagButton = document.createElement("button");
+            tagButton.type = "button";
+            tagButton.className = "sr-copy tag-item";
+            tagButton.setAttribute("data-done", "已复制");
+            tagButton.textContent = tag.name;
+            if (tag.full_size) {
+              var size = document.createElement("small");
+              size.textContent = formatBytes(tag.full_size);
+              tagButton.appendChild(size);
+            }
+            tagButton.setAttribute("data-copy", "docker pull " + window.location.host + "/" + pullName + ":" + tag.name);
+            tagList.appendChild(tagButton);
+          });
+          container.appendChild(tagList);
+        }
+        if (data.full_description) {
+          var details = document.createElement("details");
+          details.className = "full-desc";
+          var summary = document.createElement("summary");
+          summary.textContent = "完整说明";
+          var text = document.createElement("div");
+          text.className = "full-text";
+          text.textContent = data.full_description;
+          details.appendChild(summary);
+          details.appendChild(text);
+          container.appendChild(details);
+        }
+      }
+      function loadDetail(index, item, button) {
+        var repo = lastResults[index];
+        if (!repo) return;
+        var detail = item.querySelector(".sr-detail");
+        if (!detail.hidden) {
+          detail.hidden = true;
+          button.textContent = "详情";
+          return;
+        }
+        if (detail.getAttribute("data-loaded") === "1") {
+          detail.hidden = false;
+          button.textContent = "收起";
+          return;
+        }
+        button.textContent = "加载中…";
+        button.disabled = true;
+        var pullName = pullNameOf(repo);
+        var base = "/v2/repositories/" + pullName + "/";
+        Promise.all([fetchJson(base), fetchJson(base + "tags/?page_size=12")])
+          .then(function (values) {
+            renderDetail(detail, repo, values[0], values[1], pullName);
+            detail.setAttribute("data-loaded", "1");
+            detail.hidden = false;
+            button.textContent = "收起";
+            button.disabled = false;
+          })
+          .catch(function (error) {
+            detail.textContent = "";
+            var message = document.createElement("p");
+            message.className = "detail-meta";
+            message.textContent = error.message || "加载失败";
+            detail.appendChild(message);
+            detail.hidden = false;
+            button.textContent = "详情";
+            button.disabled = false;
+          });
       }
       if (form) {
         form.addEventListener("submit", function (event) {
