@@ -5,12 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="th-dd 的 Docker 镜像加速站，基于 Cloudflare Workers。">
   <title>Docker 镜像加速 · th-dd</title>
+  <link rel="icon" href="https://www.th-dd.top/favicon.ico">
+  <link rel="preconnect" href="https://www.th-dd.top" crossorigin>
   <style>
+    @font-face {
+      font-family: 'AaCute';
+      src: url('https://www.th-dd.top/AaCute.woff2') format('woff2'),
+           url('https://www.th-dd.top/AaCute.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
     :root {
       --bg-primary: #1a1a1a;
       --bg-card: #141414a6;
       --bg-card-inner: #28282880;
-      --bg-card-strong: #141414e0;
       --text-primary: #fff;
       --text-secondary: #ccc;
       --text-muted: #888;
@@ -20,6 +29,7 @@
       --card-blur: 8px;
       --accent: #a589e1;
       --accent-hover: #bca3ef;
+      --accent-soft: rgba(165, 137, 225, 0.16);
       --code-bg: #0d0d0dcc;
       --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     }
@@ -27,14 +37,11 @@
       --bg-primary: #f0f0f0;
       --bg-card: #ffffffd9;
       --bg-card-inner: #e6e6e6cc;
-      --bg-card-strong: #fffffff0;
       --text-primary: #1a1a1a;
       --text-secondary: #444;
       --text-muted: #777;
       --border-color: #0000001a;
       --overlay-color: #ffffff4d;
-      --bg-blur: 3px;
-      --card-blur: 8px;
       --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     }
     * { box-sizing: border-box; }
@@ -42,7 +49,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+      font-family: 'AaCute', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       line-height: 1.65;
       color: var(--text-primary);
       background: var(--bg-primary);
@@ -62,6 +69,7 @@
       filter: blur(var(--bg-blur));
       transform: scale(1.02);
       will-change: filter;
+      animation: bgFloat 26s ease-in-out infinite alternate;
     }
     .background-overlay {
       position: fixed;
@@ -75,38 +83,80 @@
     .wrap {
       position: relative;
       z-index: 2;
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 56px 20px 48px;
+      padding: 28px 20px 48px;
     }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 34px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      flex: none;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--text-primary); background: var(--bg-card-inner); }
     .theme-toggle {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 10;
-      width: 40px;
-      height: 40px;
+      width: 34px;
+      height: 34px;
       display: grid;
       place-items: center;
       border: 1px solid var(--border-color);
-      border-radius: 12px;
+      border-radius: 10px;
       background: var(--bg-card);
       color: var(--text-primary);
       cursor: pointer;
       backdrop-filter: blur(var(--card-blur));
-      box-shadow: var(--shadow);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, border-color 0.25s ease;
     }
+    .theme-toggle:hover { transform: rotate(12deg) scale(1.05); }
+    .theme-toggle:active { transform: scale(0.92); }
     .theme-toggle .moon { display: none; }
     :root.light .theme-toggle .moon { display: block; }
     :root.light .theme-toggle .sun { display: none; }
-    .hero { text-align: center; margin-bottom: 28px; }
+    .hero { text-align: center; margin-bottom: 26px; }
     h1 {
-      margin: 0 0 8px;
-      font-size: clamp(28px, 5vw, 40px);
-      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5.4vw, 44px);
+      font-weight: 500;
+      letter-spacing: 0.01em;
       line-height: 1.2;
     }
-    .lead { margin: 0 auto 18px; max-width: 460px; color: var(--text-secondary); }
+    .lead { margin: 0 auto 18px; max-width: 520px; color: var(--text-secondary); font-size: 15px; }
     .host-pill {
       display: inline-flex;
       align-items: center;
@@ -127,19 +177,24 @@
       background: #24c660;
       box-shadow: 0 0 0 4px rgba(36, 198, 96, 0.18);
       flex: none;
+      animation: dotPulse 2.6s ease-in-out infinite;
     }
     .mini-copy {
       border: 0;
       border-radius: 999px;
       padding: 4px 12px;
-      background: rgba(165, 137, 225, 0.16);
+      background: var(--accent-soft);
       color: var(--accent);
+      font-family: inherit;
       font-size: 12px;
       cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+      text-decoration: none;
     }
+    .mini-copy:hover { background: rgba(165, 137, 225, 0.26); }
     .search {
       display: flex;
-      max-width: 560px;
+      max-width: 620px;
       margin: 22px auto 0;
       gap: 8px;
     }
@@ -151,9 +206,11 @@
       border-radius: 12px;
       background: var(--bg-card);
       color: var(--text-primary);
+      font-family: inherit;
       font-size: 15px;
       outline: none;
       backdrop-filter: blur(var(--card-blur));
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(165, 137, 225, 0.2); }
     .search input::placeholder { color: var(--text-muted); }
@@ -168,44 +225,66 @@
       color: var(--text-primary);
       cursor: pointer;
       backdrop-filter: blur(var(--card-blur));
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
-    .search button:hover { border-color: var(--accent); color: var(--accent); }
-    .search-results {
-      max-width: 560px;
-      margin: 14px auto 0;
-      padding: 8px 16px;
-      text-align: left;
+    .search button:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .search button:active { transform: scale(0.96); }
+    .search button svg { transition: transform 0.2s ease; }
+    .search button:hover svg { transform: translateX(3px); }
+    .search-hint { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); }
+    .result {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 720px;
+      margin: 12px auto 0;
+      padding: 10px 12px 10px 14px;
       border: 1px solid var(--border-color);
-      border-radius: 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      text-align: left;
+      backdrop-filter: blur(var(--card-blur));
+      box-shadow: var(--shadow);
+      animation: panelIn 0.3s ease;
+    }
+    .result[hidden] { display: none; }
+    .result code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--text-primary); }
+    .result-actions { display: flex; gap: 6px; flex: none; }
+    .result-open { display: inline-flex; align-items: center; justify-content: center; }
+    .search-results {
+      max-width: 720px;
+      margin: 16px auto 0;
+      padding: 6px 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
       background: var(--bg-card);
       backdrop-filter: blur(var(--card-blur));
       box-shadow: var(--shadow);
+      text-align: left;
+      animation: panelIn 0.3s ease;
     }
     .search-results[hidden] { display: none; }
-    .sr-status { margin: 8px 0; font-size: 13px; color: var(--text-muted); }
-    .sr-item { padding: 12px 0; border-top: 1px solid var(--border-color); }
+    .sr-status { margin: 10px 0; font-size: 13px; color: var(--text-muted); }
+    .sr-item { padding: 12px 0; border-top: 1px solid var(--border-color); animation: panelIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .sr-item:first-child { border-top: 0; }
     .sr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .sr-name { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; font-weight: 600; word-break: break-all; }
-    .sr-badge {
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: rgba(36, 198, 96, 0.16);
-      color: #24c660;
-      font-size: 11px;
-    }
+    .sr-badge { padding: 1px 7px; border-radius: 999px; background: rgba(36, 198, 96, 0.16); color: #3ddc7a; font-size: 11px; }
     .sr-meta { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
     .sr-desc { margin: 4px 0 8px; font-size: 12px; color: var(--text-secondary); }
     .sr-copy {
+      padding: 5px 10px;
       border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 4px 10px;
       background: var(--bg-card-inner);
-      color: var(--text-primary);
+      color: var(--text-secondary);
+      font-family: inherit;
       font-size: 12px;
       cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
     .sr-copy:hover { border-color: var(--accent); color: var(--accent); }
+    .sr-copy:active { transform: scale(0.96); }
     .sr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .sr-detail {
       margin-top: 10px;
@@ -214,6 +293,8 @@
       border-radius: 10px;
       background: var(--bg-card-inner);
       font-size: 12px;
+      color: var(--text-secondary);
+      animation: detailIn 0.25s ease;
     }
     .sr-detail[hidden] { display: none; }
     .detail-desc { margin: 0 0 6px; color: var(--text-secondary); line-height: 1.6; }
@@ -224,18 +305,7 @@
     .tag-item small { color: var(--text-muted); font-size: 11px; }
     .full-desc { margin-top: 10px; }
     .full-desc summary { cursor: pointer; color: var(--text-muted); }
-    .full-text {
-      margin-top: 8px;
-      max-height: 280px;
-      overflow: auto;
-      padding: 10px 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      white-space: pre-wrap;
-      line-height: 1.6;
-    }
+    .full-text { margin-top: 8px; white-space: pre-wrap; color: var(--text-secondary); line-height: 1.6; }
     .card {
       margin-top: 18px;
       padding: 22px;
@@ -244,14 +314,10 @@
       background: var(--bg-card);
       backdrop-filter: blur(var(--card-blur));
       box-shadow: var(--shadow);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .step {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 14px;
-      font-size: 17px;
-    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(165, 137, 225, 0.38); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+    .step { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 17px; font-weight: 500; }
     .step .num {
       display: inline-grid;
       place-items: center;
@@ -259,7 +325,7 @@
       height: 26px;
       flex: none;
       border-radius: 8px;
-      background: rgba(165, 137, 225, 0.18);
+      background: var(--accent-soft);
       color: var(--accent);
       font-size: 13px;
       font-weight: 700;
@@ -278,10 +344,7 @@
       line-height: 1.7;
     }
     pre:last-child { margin-bottom: 0; }
-    code {
-      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-      font-size: 0.95em;
-    }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 0.95em; }
     .copy-button {
       position: absolute;
       top: 10px;
@@ -291,37 +354,22 @@
       border-radius: 7px;
       background: rgba(255, 255, 255, 0.08);
       color: #cbd5e1;
+      font-family: inherit;
       font-size: 12px;
       cursor: pointer;
       opacity: 0.55;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
     pre:hover .copy-button, .copy-button:focus-visible { opacity: 1; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 14px;
-      margin-top: 18px;
-    }
-    .info {
-      padding: 16px 18px;
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      background: var(--bg-card);
-      backdrop-filter: blur(var(--card-blur));
-    }
-    .info h3 { margin: 0 0 6px; font-size: 14px; }
-    .info p { margin: 0; color: var(--text-secondary); font-size: 13px; }
-    footer {
-      margin-top: 32px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
+    .copy-button:active { transform: scale(0.96); }
+    .doc-link { margin-top: 18px; text-align: center; font-size: 13px; }
+    .doc-link a { color: var(--accent); text-decoration: none; }
+    .doc-link a:hover { text-decoration: underline; }
+    footer { margin-top: 30px; text-align: center; color: var(--text-muted); font-size: 13px; }
     footer a { color: var(--accent); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
     .sep { margin: 0 8px; opacity: 0.5; }
-+    @keyframes fadeUp {
+    @keyframes fadeUp {
       from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
@@ -346,28 +394,12 @@
       0%, 100% { box-shadow: 0 0 0 4px rgba(36, 198, 96, 0.18); }
       50% { box-shadow: 0 0 0 7px rgba(36, 198, 96, 0.05); }
     }
-    .background-image { animation: bgFloat 26s ease-in-out infinite alternate; }
     .wrap > * { animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .wrap > *:nth-child(1) { animation-delay: 0.02s; }
     .wrap > *:nth-child(2) { animation-delay: 0.08s; }
     .wrap > *:nth-child(3) { animation-delay: 0.14s; }
     .wrap > *:nth-child(4) { animation-delay: 0.2s; }
     .wrap > *:nth-child(5) { animation-delay: 0.26s; }
-    .theme-toggle { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, border-color 0.25s ease; }
-    .theme-toggle:hover { transform: rotate(12deg) scale(1.05); }
-    .theme-toggle:active { transform: scale(0.92); }
-    .card, .info { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease; }
-    .card:hover, .info:hover { transform: translateY(-3px); border-color: rgba(165, 137, 225, 0.38); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
-    .search input, .search button, .mini-copy, .copy-button, .sr-copy, .example { transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
-    .search button:hover { transform: translateY(-1px); }
-    .search button svg { transition: transform 0.2s ease; }
-    .search button:hover svg { transform: translateX(3px); }
-    .search button:active, .mini-copy:active, .copy-button:active, .sr-copy:active, .example:active { transform: scale(0.96); }
-    .example:hover { transform: translateX(4px); }
-    .sr-item { animation: panelIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-    .sr-detail { animation: detailIn 0.25s ease; }
-    .search-results:not([hidden]) { animation: panelIn 0.3s ease; }
-    .dot { animation: dotPulse 2.6s ease-in-out infinite; }
     .is-copied { animation: pop 0.26s ease; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -377,78 +409,74 @@
         scroll-behavior: auto !important;
       }
     }
-
-    @media (max-width: 520px) {
-      .wrap { padding-top: 40px; }
+    @media (max-width: 560px) {
+      .wrap { padding: 22px 14px 38px; }
+      .topbar { margin-bottom: 26px; }
       .card { padding: 18px; }
       pre { padding-right: 68px; }
-      .sr-meta { margin-left: 0; width: 100%; }
+      .result { flex-direction: column; align-items: stretch; }
+      .result-actions { justify-content: flex-end; }
+      .sr-meta { margin-left: 0; width: 100%; white-space: normal; }
     }
   </style>
 </head>
 <body>
   <div class="background-image"></div>
   <div class="background-overlay"></div>
-  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
-    <span class="sun">☀️</span>
-    <span class="moon">🌙</span>
-  </button>
   <main class="wrap">
+    <nav class="topbar">
+      <a class="brand" href="/">Docker 加速</a>
+      <div class="nav-links">
+        <a href="https://docs.th-dd.top/guide/dhp" target="_blank" rel="noopener">文档</a>
+        <a href="https://github.com/th-dd/docker-hub-npm" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
+          <span class="sun">☀️</span>
+          <span class="moon">🌙</span>
+        </button>
+      </div>
+    </nav>
     <header class="hero">
       <h1>Docker 镜像加速</h1>
-      <p class="lead">为 Docker Hub 提供稳定、快速的代理拉取服务。</p>
+      <p class="lead">为 Docker Hub 提供稳定、快速的镜像代理拉取服务。</p>
       <div class="host-pill">
         <span class="dot" aria-hidden="true"></span>
         <code>{workers_host}</code>
         <button class="mini-copy" type="button" data-copy="{workers_host}">复制</button>
       </div>
       <form class="search" id="search-form" autocomplete="off">
-        <input type="text" id="search-input" placeholder="搜索 Docker Hub 镜像" aria-label="搜索 Docker Hub 镜像">
+        <input type="text" id="search-input" placeholder="搜索 Docker Hub 镜像" aria-label="搜索镜像">
         <button type="submit" aria-label="搜索">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M21 21L16.65 16.65M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
       </form>
-      <section class="search-results" id="search-results" hidden></section>
+      <div class="search-results" id="search-results" hidden></div>
     </header>
 
     <section class="card">
       <h2 class="step"><span class="num">1</span>拉取镜像</h2>
-      <p class="hint">在镜像地址前加上当前域名即可，例如把 <code>docker.io</code> 换成 <code>{workers_host}</code>。</p>
+      <p class="hint">把 <code>docker.io/</code> 换成当前加速域名：</p>
       <pre><code>docker pull {workers_host}/library/alpine:latest</code><button class="copy-button" type="button">复制</button></pre>
     </section>
 
     <section class="card">
       <h2 class="step"><span class="num">2</span>配置镜像加速</h2>
-      <p class="hint">编辑 <code>/etc/docker/daemon.json</code>，加入以下内容：</p>
+      <p class="hint">写入 Docker 的 <code>daemon.json</code> 后重启服务：</p>
       <pre><code>{
   "registry-mirrors": ["https://{workers_host}"]
 }</code><button class="copy-button" type="button">复制</button></pre>
-      <p class="hint">保存后重载并重启 Docker：</p>
       <pre><code>sudo systemctl daemon-reload
 sudo systemctl restart docker</code><button class="copy-button" type="button">复制</button></pre>
     </section>
 
-    <section class="card">
-      <h2 class="step"><span class="num">3</span>登录提升限额</h2>
-      <p class="hint">Docker Hub 对匿名拉取有频率限制。遇到 <code>429</code> 时，用 Docker Hub 账号登录后重试。</p>
-      <pre><code>docker login {workers_host}</code><button class="copy-button" type="button">复制</button></pre>
-    </section>
-
-    <div class="grid">
-      <div class="info">
-        <h3>什么是镜像加速</h3>
-        <p>通过 Cloudflare 边缘网络代理 Docker Hub，让拉取镜像更快、更稳定。</p>
-      </div>
-      <div class="info">
-        <h3>支持其他仓库</h3>
-        <p>使用 <code>?ns=ghcr.io</code> 等参数，或绑定自定义子域后可代理 GHCR、Quay、GCR 等。</p>
-      </div>
-    </div>
+    <p class="doc-link"><a href="https://docs.th-dd.top/guide/dhp" target="_blank" rel="noopener">查看登录限额、其他仓库与更多用法 →</a></p>
 
     <footer>
       <a href="https://th-dd.top" target="_blank" rel="noopener">th-dd.top</a>
+      <span class="sep">·</span>
+      <a href="https://docs.th-dd.top/guide/dhp" target="_blank" rel="noopener">文档</a>
       <span class="sep">·</span>
       <a href="https://github.com/th-dd/docker-hub-npm" target="_blank" rel="noopener">GitHub</a>
       <span class="sep">·</span>
@@ -736,6 +764,5 @@ sudo systemctl restart docker</code><button class="copy-button" type="button">�
         });
       }
     })();
-  </script>
-</body>
+  </script></body>
 </html>
